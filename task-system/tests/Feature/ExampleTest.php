@@ -9,10 +9,10 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_returns_a_successful_response()
+    public function test_root_route_redirects_to_login()
     {
-        $response = $this->get(route('home'));
+        $response = $this->get('/');
 
-        $response->assertOk();
+        $response->assertRedirect(route('login', absolute: false));
     }
 }
