@@ -8,4 +8,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 
+//*Start with the main routes 
+
+
+//*End with the main routes
+
 require __DIR__ . '/settings.php';
