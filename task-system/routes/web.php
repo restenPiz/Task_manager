@@ -1,16 +1,16 @@
 <?php
 
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::patch('tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
+    Route::resource('tasks', TaskController::class)->except('show');
 });
-
-//*Start with the main routes 
-
-
-//*End with the main routes
 
 require __DIR__ . '/settings.php';

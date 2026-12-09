@@ -1,198 +1,159 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import {
-    ArrowDownRight,
     ArrowRight,
-    ArrowUpRight,
     CalendarDays,
     Check,
-    Circle,
     Clock3,
-    Command,
-    Filter,
-    LayoutGrid,
     ListTodo,
-    MoreHorizontal,
     Plus,
     Search,
     Sparkles,
     Target,
-    TrendingUp,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import TaskController from '@/actions/App/Http/Controllers/TaskController';
+import { create as createTask, index as tasksIndex } from '@/routes/tasks';
 import { dashboard } from '@/routes';
 
-type Task = {
+type DashboardTask = {
     id: number;
     title: string;
-    project: string;
-    due: string;
-    priority: 'High' | 'Medium' | 'Low';
-    status: 'In progress' | 'To do' | 'Done';
-    initials: string;
-    color: string;
+    description: string | null;
+    status: 'todo' | 'in_progress' | 'done';
+    priority: 'low' | 'medium' | 'high';
+    due_date: string | null;
 };
 
-const initialTasks: Task[] = [
-    {
-        id: 1,
-        title: 'Review the new onboarding flow',
-        project: 'Website redesign',
-        due: 'Today',
-        priority: 'High',
-        status: 'In progress',
-        initials: 'AM',
-        color: 'bg-violet-100 text-violet-700',
-    },
-    {
-        id: 2,
-        title: 'Prepare launch campaign assets',
-        project: 'Product launch',
-        due: 'Today',
-        priority: 'High',
-        status: 'To do',
-        initials: 'JL',
-        color: 'bg-amber-100 text-amber-700',
-    },
-    {
-        id: 3,
-        title: 'Share feedback on dashboard concepts',
-        project: 'Website redesign',
-        due: 'Tomorrow',
-        priority: 'Medium',
-        status: 'In progress',
-        initials: 'SK',
-        color: 'bg-sky-100 text-sky-700',
-    },
-    {
-        id: 4,
-        title: 'Update the component documentation',
-        project: 'Design system',
-        due: 'Friday',
-        priority: 'Low',
-        status: 'To do',
-        initials: 'AM',
-        color: 'bg-violet-100 text-violet-700',
-    },
-];
+type DashboardStats = {
+    total: number;
+    todo: number;
+    in_progress: number;
+    done: number;
+    completed_this_week: number;
+    due_this_week: number;
+    overdue: number;
+};
 
-const metrics = [
-    {
-        label: 'Completed this week',
-        value: '12',
-        change: '+18%',
-        note: 'vs. last week',
-        icon: Check,
-        iconStyle: 'bg-emerald-50 text-emerald-600',
-        positive: true,
-    },
-    {
-        label: 'Tasks in progress',
-        value: '08',
-        change: '3 projects',
-        note: 'currently active',
-        icon: ListTodo,
-        iconStyle: 'bg-indigo-50 text-indigo-600',
-    },
-    {
-        label: 'Due this week',
-        value: '05',
-        change: '2 due today',
-        note: 'keep an eye on these',
-        icon: CalendarDays,
-        iconStyle: 'bg-amber-50 text-amber-600',
-    },
-    {
-        label: 'Focus time',
-        value: '14h',
-        change: '+2h 30m',
-        note: 'vs. last week',
-        icon: Clock3,
-        iconStyle: 'bg-sky-50 text-sky-600',
-        positive: true,
-    },
-];
+type WeeklyActivity = {
+    day: string;
+    label: string;
+    completed: number;
+    isToday: boolean;
+};
 
-const projects = [
-    {
-        name: 'Website redesign',
-        detail: '12 of 18 tasks',
-        progress: 68,
-        color: 'bg-indigo-500',
-        iconStyle: 'bg-indigo-50 text-indigo-600',
-        initials: ['AM', 'SK', 'JL'],
-    },
-    {
-        name: 'Product launch',
-        detail: '8 of 14 tasks',
-        progress: 54,
-        color: 'bg-emerald-500',
-        iconStyle: 'bg-emerald-50 text-emerald-600',
-        initials: ['JL', 'RK'],
-    },
-    {
-        name: 'Design system',
-        detail: '6 of 10 tasks',
-        progress: 60,
-        color: 'bg-amber-500',
-        iconStyle: 'bg-amber-50 text-amber-600',
-        initials: ['SK', 'AM'],
-    },
-];
+type TaskFilter = 'all' | 'in_progress' | 'todo' | 'done';
 
-const week = [
-    { day: 'M', height: 'h-10', active: false },
-    { day: 'T', height: 'h-16', active: false },
-    { day: 'W', height: 'h-12', active: false },
-    { day: 'T', height: 'h-20', active: true },
-    { day: 'F', height: 'h-14', active: false },
-    { day: 'S', height: 'h-7', active: false },
-    { day: 'S', height: 'h-5', active: false },
-];
+const statusNames: Record<DashboardTask['status'], string> = {
+    todo: 'To do',
+    in_progress: 'In progress',
+    done: 'Done',
+};
 
-type TaskFilter = 'All tasks' | 'In progress' | 'To do' | 'Done';
-
-function priorityStyle(priority: Task['priority']) {
+function priorityStyle(priority: DashboardTask['priority']) {
     switch (priority) {
-        case 'High':
+        case 'high':
             return 'bg-rose-50 text-rose-700 ring-rose-600/10';
-        case 'Medium':
+        case 'medium':
             return 'bg-amber-50 text-amber-700 ring-amber-600/10';
-        case 'Low':
+        case 'low':
             return 'bg-slate-100 text-slate-600 ring-slate-500/10';
     }
 }
 
-export default function Dashboard() {
-    const [tasks, setTasks] = useState(initialTasks);
-    const [filter, setFilter] = useState<TaskFilter>('All tasks');
+function statusStyle(status: DashboardTask['status']) {
+    switch (status) {
+        case 'in_progress':
+            return 'bg-indigo-50 text-indigo-700';
+        case 'done':
+            return 'bg-emerald-50 text-emerald-700';
+        case 'todo':
+            return 'bg-slate-100 text-slate-600';
+    }
+}
+
+function formatDueDate(dueDate: string | null): string {
+    if (dueDate === null) {
+        return 'No due date';
+    }
+
+    return new Intl.DateTimeFormat('en', {
+        month: 'short',
+        day: 'numeric',
+    }).format(new Date(`${dueDate}T00:00:00`));
+}
+
+export default function Dashboard({
+    stats,
+    tasks,
+    weeklyActivity,
+}: {
+    stats: DashboardStats;
+    tasks: DashboardTask[];
+    weeklyActivity: WeeklyActivity[];
+}) {
+    const [filter, setFilter] = useState<TaskFilter>('all');
     const [query, setQuery] = useState('');
 
     const filteredTasks = useMemo(() => {
         const searchTerm = query.trim().toLowerCase();
 
         return tasks.filter((task) => {
-            const matchesFilter =
-                filter === 'All tasks' || task.status === filter;
+            const matchesFilter = filter === 'all' || task.status === filter;
             const matchesSearch =
                 searchTerm.length === 0 ||
-                `${task.title} ${task.project}`.toLowerCase().includes(searchTerm);
+                `${task.title} ${task.description ?? ''}`
+                    .toLowerCase()
+                    .includes(searchTerm);
 
             return matchesFilter && matchesSearch;
         });
     }, [filter, query, tasks]);
 
-    function toggleTask(id: number) {
-        setTasks((currentTasks) =>
-            currentTasks.map((task) =>
-                task.id === id
-                    ? {
-                          ...task,
-                          status: task.status === 'Done' ? 'To do' : 'Done',
-                      }
-                    : task,
-            ),
-        );
-    }
+    const metrics = [
+        {
+            label: 'Completed this week',
+            value: stats.completed_this_week,
+            note: 'tasks completed',
+            icon: Check,
+            iconStyle: 'bg-emerald-50 text-emerald-600',
+        },
+        {
+            label: 'In progress',
+            value: stats.in_progress,
+            note: 'active tasks',
+            icon: ListTodo,
+            iconStyle: 'bg-indigo-50 text-indigo-600',
+        },
+        {
+            label: 'Due this week',
+            value: stats.due_this_week,
+            note: 'not yet completed',
+            icon: CalendarDays,
+            iconStyle: 'bg-amber-50 text-amber-600',
+        },
+        {
+            label: 'Overdue',
+            value: stats.overdue,
+            note: 'tasks need attention',
+            icon: Clock3,
+            iconStyle: 'bg-rose-50 text-rose-600',
+        },
+    ];
+
+    const statusItems = [
+        { label: 'To do', value: stats.todo, color: 'bg-slate-300' },
+        {
+            label: 'In progress',
+            value: stats.in_progress,
+            color: 'bg-indigo-500',
+        },
+        { label: 'Done', value: stats.done, color: 'bg-emerald-500' },
+    ];
+
+    const maxActivity = Math.max(
+        1,
+        ...weeklyActivity.map((day) => day.completed),
+    );
 
     return (
         <>
@@ -210,37 +171,34 @@ export default function Dashboard() {
                                 Your work, in focus.
                             </h1>
                             <p className="mt-1.5 text-sm text-slate-500 sm:text-base">
-                                A clear view of what matters across your projects.
+                                A clear view of what matters across your tasks.
                             </p>
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <button
-                                type="button"
+                            <Link
+                                href={tasksIndex()}
                                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
                             >
-                                <CalendarDays className="size-4 text-slate-500" />
-                                This week
-                            </button>
-                            <button
-                                type="button"
-                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                <ListTodo className="size-4 text-slate-500" />
+                                All tasks
+                            </Link>
+                            <Link
+                                href={createTask()}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <Plus className="size-4" />
                                 New task
-                            </button>
+                            </Link>
                         </div>
                     </section>
 
                     <section
-                        aria-label="Weekly task summary"
+                        aria-label="Task summary"
                         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
                     >
                         {metrics.map((metric) => {
                             const Icon = metric.icon;
-                            const ChangeIcon = metric.positive
-                                ? ArrowUpRight
-                                : ArrowDownRight;
 
                             return (
                                 <article
@@ -259,20 +217,17 @@ export default function Dashboard() {
                                     </div>
                                     <div className="mt-4 flex items-end justify-between gap-2">
                                         <span className="text-3xl font-semibold tracking-tight text-slate-950">
-                                            {metric.value}
+                                            {String(metric.value).padStart(
+                                                2,
+                                                '0',
+                                            )}
                                         </span>
                                         <span
-                                            className={`mb-1 inline-flex items-center gap-1 text-xs font-semibold ${metric.positive ? 'text-emerald-600' : 'text-slate-600'}`}
+                                            className={`mb-1 text-xs font-medium ${metric.label === 'Overdue' && metric.value > 0 ? 'text-rose-600' : 'text-slate-400'}`}
                                         >
-                                            {metric.positive && (
-                                                <ChangeIcon className="size-3.5" />
-                                            )}
-                                            {metric.change}
+                                            {metric.note}
                                         </span>
                                     </div>
-                                    <p className="mt-1 text-xs text-slate-400">
-                                        {metric.note}
-                                    </p>
                                 </article>
                             );
                         })}
@@ -287,64 +242,56 @@ export default function Dashboard() {
                                             My tasks
                                         </h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Stay on top of your priorities.
+                                            Your next five tasks, ordered by due
+                                            date.
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        aria-label="More task options"
-                                        className="flex size-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                    <Link
+                                        href={tasksIndex()}
+                                        className="hidden items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 sm:inline-flex"
                                     >
-                                        <MoreHorizontal className="size-5" />
-                                    </button>
+                                        View all
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
                                 </div>
 
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex flex-wrap items-center gap-1">
                                         {(
                                             [
-                                                'All tasks',
-                                                'In progress',
-                                                'To do',
-                                                'Done',
+                                                ['all', 'All'],
+                                                ['in_progress', 'In progress'],
+                                                ['todo', 'To do'],
+                                                ['done', 'Done'],
                                             ] as const
-                                        ).map((tab) => (
+                                        ).map(([value, label]) => (
                                             <button
-                                                key={tab}
+                                                key={value}
                                                 type="button"
-                                                onClick={() => setFilter(tab)}
+                                                onClick={() => setFilter(value)}
                                                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                                                    filter === tab
+                                                    filter === value
                                                         ? 'bg-indigo-50 text-indigo-700'
                                                         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                                                 }`}
                                             >
-                                                {tab}
+                                                {label}
                                             </button>
                                         ))}
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100 sm:w-48">
-                                            <Search className="size-4 shrink-0" />
-                                            <input
-                                                type="search"
-                                                value={query}
-                                                onChange={(event) =>
-                                                    setQuery(event.target.value)
-                                                }
-                                                placeholder="Search tasks"
-                                                className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
-                                                aria-label="Search tasks"
-                                            />
-                                        </label>
-                                        <button
-                                            type="button"
-                                            aria-label="Filter tasks"
-                                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"
-                                        >
-                                            <Filter className="size-4" />
-                                        </button>
-                                    </div>
+                                    <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100 sm:w-48">
+                                        <Search className="size-4 shrink-0" />
+                                        <input
+                                            type="search"
+                                            value={query}
+                                            onChange={(event) =>
+                                                setQuery(event.target.value)
+                                            }
+                                            placeholder="Search tasks"
+                                            className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
+                                            aria-label="Search tasks"
+                                        />
+                                    </label>
                                 </div>
                             </div>
 
@@ -354,27 +301,34 @@ export default function Dashboard() {
                                         key={task.id}
                                         className="flex items-start gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:items-center sm:px-6"
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() => toggleTask(task.id)}
-                                            aria-label={
-                                                task.status === 'Done'
-                                                    ? `Mark ${task.title} as not done`
-                                                    : `Mark ${task.title} as done`
-                                            }
-                                            className={`mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border transition sm:mt-0 ${
-                                                task.status === 'Done'
-                                                    ? 'border-emerald-500 bg-emerald-500 text-white'
-                                                    : 'border-slate-300 text-transparent hover:border-indigo-400'
-                                            }`}
+                                        <Form
+                                            {...TaskController.toggle.form(
+                                                task.id,
+                                            )}
+                                            options={{ preserveScroll: true }}
+                                            className="mt-0.5 sm:mt-0"
                                         >
-                                            <Check className="size-3" />
-                                        </button>
+                                            <button
+                                                type="submit"
+                                                aria-label={
+                                                    task.status === 'done'
+                                                        ? `Reopen ${task.title}`
+                                                        : `Complete ${task.title}`
+                                                }
+                                                className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border transition ${
+                                                    task.status === 'done'
+                                                        ? 'border-emerald-500 bg-emerald-500 text-white'
+                                                        : 'border-slate-300 text-transparent hover:border-indigo-400'
+                                                }`}
+                                            >
+                                                <Check className="size-3" />
+                                            </button>
+                                        </Form>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                 <h3
                                                     className={`text-sm font-medium ${
-                                                        task.status === 'Done'
+                                                        task.status === 'done'
                                                             ? 'text-slate-400 line-through'
                                                             : 'text-slate-800'
                                                     }`}
@@ -382,72 +336,83 @@ export default function Dashboard() {
                                                     {task.title}
                                                 </h3>
                                                 <span
-                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${priorityStyle(task.priority)}`}
+                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ring-1 ring-inset ${priorityStyle(task.priority)}`}
                                                 >
                                                     {task.priority}
                                                 </span>
                                             </div>
                                             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                                                <span>{task.project}</span>
-                                                <span aria-hidden="true">·</span>
-                                                <span
-                                                    className={`inline-flex items-center gap-1 ${
-                                                        task.due === 'Today'
-                                                            ? 'font-medium text-rose-500'
-                                                            : ''
-                                                    }`}
-                                                >
+                                                <span>
+                                                    {task.description ||
+                                                        'No description'}
+                                                </span>
+                                                <span aria-hidden="true">
+                                                    ·
+                                                </span>
+                                                <span className="inline-flex items-center gap-1">
                                                     <CalendarDays className="size-3" />
-                                                    {task.due}
+                                                    {formatDueDate(
+                                                        task.due_date,
+                                                    )}
                                                 </span>
                                             </div>
                                         </div>
                                         <div className="hidden items-center gap-2 sm:flex">
                                             <span
-                                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                                                    task.status === 'Done'
-                                                        ? 'bg-emerald-50 text-emerald-700'
-                                                        : task.status === 'In progress'
-                                                          ? 'bg-indigo-50 text-indigo-700'
-                                                          : 'bg-slate-100 text-slate-600'
-                                                }`}
+                                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusStyle(task.status)}`}
                                             >
-                                                {task.status}
+                                                {statusNames[task.status]}
                                             </span>
-                                            <span
-                                                className={`flex size-7 items-center justify-center rounded-full text-[10px] font-semibold ring-2 ring-white ${task.color}`}
-                                                aria-label={`Assigned to ${task.initials}`}
+                                            <Link
+                                                href={TaskController.edit.url(
+                                                    task.id,
+                                                )}
+                                                className="text-xs font-medium text-slate-400 transition hover:text-indigo-600"
                                             >
-                                                {task.initials}
-                                            </span>
+                                                Edit
+                                            </Link>
                                         </div>
                                     </article>
                                 ))}
+
                                 {filteredTasks.length === 0 && (
                                     <div className="px-6 py-12 text-center">
-                                        <Circle className="mx-auto size-8 text-slate-300" />
+                                        <ListTodo className="mx-auto size-8 text-slate-300" />
                                         <p className="mt-3 text-sm font-medium text-slate-700">
-                                            No tasks found
+                                            {tasks.length === 0
+                                                ? 'No tasks yet'
+                                                : 'No tasks found'}
                                         </p>
                                         <p className="mt-1 text-xs text-slate-400">
-                                            Try another filter or search term.
+                                            {tasks.length === 0
+                                                ? 'Create a task to get your plan started.'
+                                                : 'Try a different filter or search term.'}
                                         </p>
+                                        {tasks.length === 0 && (
+                                            <Link
+                                                href={createTask()}
+                                                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                                            >
+                                                <Plus className="size-3.5" />
+                                                Create a task
+                                            </Link>
+                                        )}
                                     </div>
                                 )}
                             </div>
 
                             <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5 sm:px-6">
                                 <span className="text-xs text-slate-400">
-                                    Showing {filteredTasks.length} of {tasks.length}{' '}
-                                    tasks
+                                    {tasks.length} recent{' '}
+                                    {tasks.length === 1 ? 'task' : 'tasks'}
                                 </span>
-                                <button
-                                    type="button"
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700"
+                                <Link
+                                    href={tasksIndex()}
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 sm:hidden"
                                 >
                                     View all tasks
                                     <ArrowRight className="size-3.5" />
-                                </button>
+                                </Link>
                             </div>
                         </div>
 
@@ -459,32 +424,38 @@ export default function Dashboard() {
                                             Weekly activity
                                         </h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Tasks completed each day
+                                            Completed tasks by day
                                         </p>
                                     </div>
                                     <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                                        <TrendingUp className="size-[18px]" />
+                                        <Target className="size-[18px]" />
                                     </span>
                                 </div>
 
                                 <div className="mt-5 flex items-end justify-between gap-2">
-                                    {week.map((day, index) => (
+                                    {weeklyActivity.map((day) => (
                                         <div
-                                            key={`${day.day}-${index}`}
+                                            key={day.label}
                                             className="flex flex-1 flex-col items-center gap-2"
                                         >
-                                            <div className="flex h-24 w-full items-end justify-center">
+                                            <div
+                                                className="flex h-24 w-full items-end justify-center"
+                                                title={`${day.completed} completed on ${day.label}`}
+                                            >
                                                 <div
-                                                    className={`w-full max-w-8 rounded-t-md ${
-                                                        day.active
+                                                    className={`w-full max-w-8 rounded-t-md transition-all ${
+                                                        day.isToday
                                                             ? 'bg-indigo-500 shadow-sm shadow-indigo-500/20'
                                                             : 'bg-indigo-100'
-                                                    } ${day.height}`}
+                                                    }`}
+                                                    style={{
+                                                        height: `${Math.max(8, (day.completed / maxActivity) * 100)}%`,
+                                                    }}
                                                 />
                                             </div>
                                             <span
                                                 className={`text-[11px] ${
-                                                    day.active
+                                                    day.isToday
                                                         ? 'font-semibold text-indigo-600'
                                                         : 'text-slate-400'
                                                 }`}
@@ -498,19 +469,19 @@ export default function Dashboard() {
                                 <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-3">
                                     <div className="flex items-center gap-2.5">
                                         <span className="flex size-8 items-center justify-center rounded-lg bg-white text-indigo-600 shadow-sm">
-                                            <Target className="size-4" />
+                                            <Check className="size-4" />
                                         </span>
                                         <div>
                                             <p className="text-xs font-semibold text-slate-700">
-                                                Weekly goal
+                                                Completed this week
                                             </p>
                                             <p className="mt-0.5 text-[11px] text-slate-400">
-                                                12 of 15 tasks
+                                                Keep your momentum going
                                             </p>
                                         </div>
                                     </div>
                                     <span className="text-sm font-semibold text-slate-800">
-                                        80%
+                                        {stats.completed_this_week}
                                     </span>
                                 </div>
                             </article>
@@ -519,85 +490,64 @@ export default function Dashboard() {
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <h2 className="text-base font-semibold text-slate-900">
-                                            Projects
+                                            Task breakdown
                                         </h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Progress across your workspace
+                                            Progress across your task list
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        aria-label="View all projects"
+                                    <Link
+                                        href={tasksIndex()}
+                                        aria-label="Manage all tasks"
                                         className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                                     >
                                         <ArrowRight className="size-4" />
-                                    </button>
+                                    </Link>
                                 </div>
 
-                                <div className="mt-5 space-y-5">
-                                    {projects.map((project) => (
-                                        <div key={project.name}>
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div className="flex min-w-0 items-center gap-2.5">
-                                                    <span
-                                                        className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${project.iconStyle}`}
-                                                    >
-                                                        <LayoutGrid className="size-4" />
-                                                    </span>
-                                                    <div className="min-w-0">
-                                                        <p className="truncate text-xs font-semibold text-slate-800">
-                                                            {project.name}
-                                                        </p>
-                                                        <p className="mt-0.5 text-[11px] text-slate-400">
-                                                            {project.detail}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <span className="text-xs font-semibold text-slate-600">
-                                                    {project.progress}%
+                                <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-slate-100">
+                                    {statusItems.map((item) => (
+                                        <div
+                                            key={item.label}
+                                            className={`${item.color} transition-all`}
+                                            style={{
+                                                width: `${stats.total === 0 ? 0 : (item.value / stats.total) * 100}%`,
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+
+                                <div className="mt-5 space-y-3">
+                                    {statusItems.map((item) => (
+                                        <div
+                                            key={item.label}
+                                            className="flex items-center justify-between"
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <span
+                                                    className={`size-2 rounded-full ${item.color}`}
+                                                />
+                                                <span className="text-xs font-medium text-slate-600">
+                                                    {item.label}
                                                 </span>
                                             </div>
-                                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                                <div
-                                                    className={`h-full rounded-full ${project.color}`}
-                                                    style={{
-                                                        width: `${project.progress}%`,
-                                                    }}
-                                                />
-                                            </div>
+                                            <span className="text-xs font-semibold text-slate-800">
+                                                {item.value}
+                                            </span>
                                         </div>
                                     ))}
                                 </div>
 
-                                <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                                    <div className="flex -space-x-2">
-                                        {['AM', 'SK', 'JL'].map((initials, index) => (
-                                            <span
-                                                key={initials}
-                                                className={`flex size-7 items-center justify-center rounded-full border-2 border-white text-[9px] font-semibold ${
-                                                    index === 0
-                                                        ? 'bg-violet-100 text-violet-700'
-                                                        : index === 1
-                                                          ? 'bg-sky-100 text-sky-700'
-                                                          : 'bg-amber-100 text-amber-700'
-                                                }`}
-                                            >
-                                                {initials}
-                                            </span>
-                                        ))}
-                                    </div>
-                                    <span className="text-[11px] text-slate-400">
-                                        Team activity is looking good
-                                    </span>
-                                </div>
+                                <Link
+                                    href={createTask()}
+                                    className="mt-5 flex h-10 items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-500 transition hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-600"
+                                >
+                                    <Plus className="size-3.5" />
+                                    Add a task
+                                </Link>
                             </article>
                         </div>
                     </section>
-
-                    <footer className="flex items-center justify-center gap-1.5 pb-2 text-[11px] text-slate-400">
-                        <Command className="size-3" />
-                        <span>Small steps add up. You’re making great progress.</span>
-                    </footer>
                 </div>
             </main>
         </>
