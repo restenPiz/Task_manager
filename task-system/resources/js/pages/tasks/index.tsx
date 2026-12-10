@@ -98,16 +98,6 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
         return query ? `${tasksIndex.url()}?${query}` : tasksIndex();
     };
 
-    const tabs = [
-        { label: 'All tasks', value: '', count: counts.all },
-        { label: 'To do', value: 'todo', count: counts.todo },
-        {
-            label: 'In progress',
-            value: 'in_progress',
-            count: counts.in_progress,
-        },
-        { label: 'Done', value: 'done', count: counts.done },
-    ];
 
     return (
         <>
@@ -138,42 +128,6 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                             </Link>
                         </Button>
                     </section>
-
-                    {/* <section
-                        aria-label="Task status filters"
-                        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-                    >
-                        {tabs.map((tab) => {
-                            const selected = filters.status === tab.value;
-
-                            return (
-                                <Link
-                                    key={tab.value || 'all'}
-                                    href={filterHref(tab.value)}
-                                    preserveState
-                                    className={`rounded-2xl border bg-white p-4 shadow-sm shadow-slate-950/[0.02] transition ${
-                                        selected
-                                            ? 'border-indigo-200 ring-2 ring-indigo-100'
-                                            : 'border-slate-200/80 hover:border-slate-300'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-sm font-medium text-slate-500">
-                                            {tab.label}
-                                        </span>
-                                        <span
-                                            className={`text-xs font-semibold ${selected ? 'text-indigo-600' : 'text-slate-400'}`}
-                                        >
-                                            {tab.count}
-                                        </span>
-                                    </div>
-                                    <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-                                        {String(tab.count).padStart(2, '0')}
-                                    </p>
-                                </Link>
-                            );
-                        })}
-                    </section> */}
 
                     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-950/[0.025]">
                         <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
