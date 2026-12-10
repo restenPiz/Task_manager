@@ -110,9 +110,6 @@ class TaskController extends Controller
         return back();
     }
 
-    /**
-     * @return array{id: int, title: string, description: string|null, status: string, priority: string, due_date: string|null}
-     */
     private function taskData(Task $task): array
     {
         return [
