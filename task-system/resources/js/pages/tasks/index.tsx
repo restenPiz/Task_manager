@@ -139,7 +139,7 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                         </Button>
                     </section>
 
-                    <section
+                    {/* <section
                         aria-label="Task status filters"
                         className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                     >
@@ -173,7 +173,7 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                 </Link>
                             );
                         })}
-                    </section>
+                    </section> */}
 
                     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-950/[0.025]">
                         <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
