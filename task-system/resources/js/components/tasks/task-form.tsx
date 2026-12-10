@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/lib/i18n';
 import { index as tasksIndex } from '@/routes/tasks';
 
 export type TaskFormData = {
@@ -18,10 +19,11 @@ export type TaskFormData = {
 
 export default function TaskForm({ task }: { task?: TaskFormData }) {
     const editing = task !== undefined;
+    const { t } = useTranslation();
 
     return (
         <>
-            <Head title={editing ? 'Edit task' : 'Create task'} />
+            <Head title={t(editing ? 'Edit task' : 'Create a task')} />
 
             <main className="min-h-full bg-[#f7f8fc] px-4 py-7 text-slate-900 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-4xl">
@@ -30,17 +32,21 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                         className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-indigo-600"
                     >
                         <ArrowLeft className="size-4" />
-                        Back to all tasks
+                        {t('Back to all tasks')}
                     </Link>
 
                     <div className="mb-6">
                         <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                            {editing ? 'Edit task' : 'Create a task'}
+                            {t(editing ? 'Edit task' : 'Create a task')}
                         </h1>
                         <p className="mt-1.5 text-sm text-slate-500">
                             {editing
-                                ? 'Update the details and keep your work moving.'
-                                : 'Capture the details now. You can update them at any time.'}
+                                ? t(
+                                      'Update the details and keep your work moving.',
+                                  )
+                                : t(
+                                      'Capture the details now. You can update them at any time.',
+                                  )}
                         </p>
                     </div>
 
@@ -59,7 +65,7 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                             htmlFor="title"
                                             className="text-sm font-medium text-slate-700"
                                         >
-                                            Task name
+                                            {t('Task name')}
                                         </Label>
                                         <Input
                                             id="title"
@@ -68,7 +74,9 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                             required
                                             maxLength={180}
                                             autoFocus
-                                            placeholder="e.g. Prepare the launch checklist"
+                                            placeholder={t(
+                                                'e.g. Prepare the launch checklist',
+                                            )}
                                             className="h-11 rounded-xl border-slate-200"
                                         />
                                         <InputError message={errors.title} />
@@ -79,9 +87,9 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                             htmlFor="description"
                                             className="text-sm font-medium text-slate-700"
                                         >
-                                            Description
+                                            {t('Description')}
                                             <span className="ml-1 font-normal text-slate-400">
-                                                (optional)
+                                                {t('(optional)')}
                                             </span>
                                         </Label>
                                         <textarea
@@ -92,7 +100,9 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                             }
                                             maxLength={10000}
                                             rows={5}
-                                            placeholder="Add context, notes, or a definition of done..."
+                                            placeholder={t(
+                                                'Add context, notes, or a definition of done...',
+                                            )}
                                             className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 transition outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
                                         />
                                         <InputError
@@ -106,7 +116,7 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                                 htmlFor="priority"
                                                 className="text-sm font-medium text-slate-700"
                                             >
-                                                Priority
+                                                {t('Priority')}
                                             </Label>
                                             <select
                                                 id="priority"
@@ -116,12 +126,14 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                                 }
                                                 className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 transition outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
                                             >
-                                                <option value="low">Low</option>
+                                                <option value="low">
+                                                    {t('Low')}
+                                                </option>
                                                 <option value="medium">
-                                                    Medium
+                                                    {t('Medium')}
                                                 </option>
                                                 <option value="high">
-                                                    High
+                                                    {t('High')}
                                                 </option>
                                             </select>
                                             <InputError
@@ -134,7 +146,7 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                                 htmlFor="status"
                                                 className="text-sm font-medium text-slate-700"
                                             >
-                                                Status
+                                                {t('Status')}
                                             </Label>
                                             <select
                                                 id="status"
@@ -145,13 +157,13 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                                 className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 transition outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
                                             >
                                                 <option value="todo">
-                                                    To do
+                                                    {t('To do')}
                                                 </option>
                                                 <option value="in_progress">
-                                                    In progress
+                                                    {t('In progress')}
                                                 </option>
                                                 <option value="done">
-                                                    Done
+                                                    {t('Done')}
                                                 </option>
                                             </select>
                                             <InputError
@@ -164,9 +176,9 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                                 htmlFor="due_date"
                                                 className="text-sm font-medium text-slate-700"
                                             >
-                                                Due date
+                                                {t('Due date')}
                                                 <span className="ml-1 font-normal text-slate-400">
-                                                    (optional)
+                                                    {t('(optional)')}
                                                 </span>
                                             </Label>
                                             <div className="relative">
@@ -194,7 +206,9 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                         variant="outline"
                                         className="h-10 rounded-xl border-slate-200 bg-white px-5"
                                     >
-                                        <Link href={tasksIndex()}>Cancel</Link>
+                                        <Link href={tasksIndex()}>
+                                            {t('Cancel')}
+                                        </Link>
                                     </Button>
                                     <Button
                                         type="submit"
@@ -203,10 +217,10 @@ export default function TaskForm({ task }: { task?: TaskFormData }) {
                                     >
                                         <Check className="size-4" />
                                         {processing
-                                            ? 'Saving...'
+                                            ? t('Saving...')
                                             : editing
-                                              ? 'Save changes'
-                                              : 'Create task'}
+                                              ? t('Save changes')
+                                              : t('Create task')}
                                     </Button>
                                 </div>
                             </>

@@ -30,8 +30,7 @@ class DashboardController extends Controller
             $date = $startOfWeek->copy()->addDays($offset);
 
             return [
-                'day' => $date->format('D')[0],
-                'label' => $date->format('D'),
+                'date' => $date->toDateString(),
                 'completed' => (int) $weeklyActivityCounts->get($date->toDateString(), 0),
                 'isToday' => $date->isToday(),
             ];

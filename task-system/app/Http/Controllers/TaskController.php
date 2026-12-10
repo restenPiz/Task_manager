@@ -68,7 +68,7 @@ class TaskController extends Controller
     {
         $request->user()->tasks()->create($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Task created.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task created.')]);
 
         return to_route('tasks.index');
     }
@@ -86,7 +86,7 @@ class TaskController extends Controller
     {
         $request->user()->tasks()->findOrFail($task)->update($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Task updated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
 
         return to_route('tasks.index');
     }
@@ -95,7 +95,7 @@ class TaskController extends Controller
     {
         $request->user()->tasks()->findOrFail($task)->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Task deleted.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task deleted.')]);
 
         return to_route('tasks.index');
     }

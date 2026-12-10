@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, ListTodo, Plus } from 'lucide-react';
+import { LayoutGrid, ListTodo, Plus } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -16,26 +16,28 @@ import {
 import { dashboard } from '@/routes';
 import { create as createTask, index as tasksIndex } from '@/routes/tasks';
 import type { NavItem } from '@/types';
-
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'All tasks',
-        href: tasksIndex(),
-        icon: ListTodo,
-    },
-    {
-        title: 'New task',
-        href: createTask(),
-        icon: Plus,
-    },
-];
+import { useTranslation } from '@/lib/i18n';
 
 export function AppSidebar() {
+    const { t } = useTranslation();
+    const mainNavItems: NavItem[] = [
+        {
+            title: t('Dashboard'),
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+        {
+            title: t('All tasks'),
+            href: tasksIndex(),
+            icon: ListTodo,
+        },
+        {
+            title: t('New task'),
+            href: createTask(),
+            icon: Plus,
+        },
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -55,7 +57,7 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                {/* <NavFooter items={footerNavItems} className="mt-auto" /> */}
+                <LanguageSwitcher />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

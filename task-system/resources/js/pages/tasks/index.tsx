@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import { create, index as tasksIndex } from '@/routes/tasks';
 import type { TaskFormData } from '@/components/tasks/task-form';
 
@@ -46,12 +47,6 @@ type TaskPageProps = {
     counts: TaskCounts;
 };
 
-const statusNames: Record<TaskFormData['status'], string> = {
-    todo: 'To do',
-    in_progress: 'In progress',
-    done: 'Done',
-};
-
 function priorityStyle(priority: TaskFormData['priority']) {
     switch (priority) {
         case 'high':
@@ -74,12 +69,12 @@ function statusStyle(status: TaskFormData['status']) {
     }
 }
 
-function formatDueDate(dueDate: string | null): string {
+function formatDueDate(dueDate: string | null, locale: string): string {
     if (dueDate === null) {
-        return 'No due date';
+        return locale === 'pt-PT' ? 'Sem data limite' : 'No due date';
     }
 
-    return new Intl.DateTimeFormat('en', {
+    return new Intl.DateTimeFormat(locale, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -87,6 +82,7 @@ function formatDueDate(dueDate: string | null): string {
 }
 
 export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
+    const { locale, t } = useTranslation();
     const filterHref = (status: string) => {
         const params = new URLSearchParams();
 
@@ -97,11 +93,20 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
         const query = params.toString();
         return query ? `${tasksIndex.url()}?${query}` : tasksIndex();
     };
-
+    const statusFilters = [
+        { label: t('All tasks'), value: '', count: counts.all },
+        { label: t('To do'), value: 'todo', count: counts.todo },
+        {
+            label: t('In progress'),
+            value: 'in_progress',
+            count: counts.in_progress,
+        },
+        { label: t('Done'), value: 'done', count: counts.done },
+    ];
 
     return (
         <>
-            <Head title="All tasks" />
+            <Head title={t('All tasks')} />
 
             <main className="min-h-full bg-[#f7f8fc] px-4 py-7 text-slate-900 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-[1440px] space-y-6">
@@ -109,13 +114,15 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                         <div>
                             <p className="mb-2 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-indigo-600 uppercase">
                                 <ListTodo className="size-4" />
-                                Workspace
+                                {t('Workspace')}
                             </p>
                             <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                                All tasks
+                                {t('All tasks')}
                             </h1>
                             <p className="mt-1.5 text-sm text-slate-500 sm:text-base">
-                                Plan, prioritize, and keep every task moving.
+                                {t(
+                                    'Plan, prioritize, and keep every task moving.',
+                                )}
                             </p>
                         </div>
                         <Button
@@ -124,9 +131,45 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                         >
                             <Link href={create()}>
                                 <Plus className="size-4" />
-                                Add a task
+                                {t('Add a task')}
                             </Link>
                         </Button>
+                    </section>
+
+                    <section
+                        aria-label={t('Filter tasks by status')}
+                        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    >
+                        {statusFilters.map((filter) => {
+                            const selected = filters.status === filter.value;
+
+                            return (
+                                <Link
+                                    key={filter.value || 'all'}
+                                    href={filterHref(filter.value)}
+                                    aria-current={selected ? 'page' : undefined}
+                                    className={`rounded-2xl border bg-white p-4 shadow-sm shadow-slate-950/[0.02] transition ${
+                                        selected
+                                            ? 'border-indigo-200 ring-2 ring-indigo-100'
+                                            : 'border-slate-200/80 hover:border-slate-300'
+                                    }`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-sm font-medium text-slate-500">
+                                            {filter.label}
+                                        </span>
+                                        <span
+                                            className={`text-xs font-semibold ${selected ? 'text-indigo-600' : 'text-slate-400'}`}
+                                        >
+                                            {filter.count}
+                                        </span>
+                                    </div>
+                                    <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+                                        {String(filter.count).padStart(2, '0')}
+                                    </p>
+                                </Link>
+                            );
+                        })}
                     </section>
 
                     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-950/[0.025]">
@@ -134,12 +177,12 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div>
                                     <h2 className="text-base font-semibold text-slate-900">
-                                        Task list
+                                        {t('Task list')}
                                     </h2>
                                     <p className="mt-1 text-sm text-slate-500">
                                         {tasks.total === 0
-                                            ? 'No matching tasks'
-                                            : `${tasks.total} ${tasks.total === 1 ? 'task' : 'tasks'} in your workspace`}
+                                            ? t('No matching tasks')
+                                            : `${tasks.total} ${t(tasks.total === 1 ? 'task in your workspace' : 'tasks in your workspace')}`}
                                     </p>
                                 </div>
 
@@ -161,26 +204,28 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                             type="search"
                                             name="search"
                                             defaultValue={filters.search}
-                                            placeholder="Search tasks"
-                                            aria-label="Search tasks"
+                                            placeholder={t('Search tasks')}
+                                            aria-label={t('Search tasks')}
                                             className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
                                         />
                                     </label>
                                     <select
                                         name="priority"
                                         defaultValue={filters.priority}
-                                        aria-label="Filter by priority"
+                                        aria-label={t('Filter by priority')}
                                         className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
                                     >
-                                        <option value="">All priorities</option>
+                                        <option value="">
+                                            {t('All priorities')}
+                                        </option>
                                         <option value="high">
-                                            High priority
+                                            {t('High priority')}
                                         </option>
                                         <option value="medium">
-                                            Medium priority
+                                            {t('Medium priority')}
                                         </option>
                                         <option value="low">
-                                            Low priority
+                                            {t('Low priority')}
                                         </option>
                                     </select>
                                     <Button
@@ -188,7 +233,7 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                         variant="outline"
                                         className="h-10 rounded-xl border-slate-200 px-4"
                                     >
-                                        Apply
+                                        {t('Apply')}
                                     </Button>
                                 </Form>
                             </div>
@@ -197,11 +242,13 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                         {tasks.data.length > 0 ? (
                             <>
                                 <div className="hidden grid-cols-[minmax(0,1fr)_130px_140px_130px_80px] items-center gap-4 bg-slate-50/80 px-6 py-3 text-[11px] font-semibold tracking-wide text-slate-400 uppercase md:grid">
-                                    <span>Task</span>
-                                    <span>Priority</span>
-                                    <span>Status</span>
-                                    <span>Due date</span>
-                                    <span className="text-right">Manage</span>
+                                    <span>{t('Task')}</span>
+                                    <span>{t('Priority')}</span>
+                                    <span>{t('Status')}</span>
+                                    <span>{t('Due date')}</span>
+                                    <span className="text-right">
+                                        {t('Manage')}
+                                    </span>
                                 </div>
 
                                 <div className="divide-y divide-slate-100">
@@ -225,8 +272,18 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                                         aria-label={
                                                             task.status ===
                                                             'done'
-                                                                ? `Reopen ${task.title}`
-                                                                : `Complete ${task.title}`
+                                                                ? t(
+                                                                      'Reopen {title}',
+                                                                      {
+                                                                          title: task.title,
+                                                                      },
+                                                                  )
+                                                                : t(
+                                                                      'Complete {title}',
+                                                                      {
+                                                                          title: task.title,
+                                                                      },
+                                                                  )
                                                         }
                                                         className={`flex size-[18px] items-center justify-center rounded-full border transition ${
                                                             task.status ===
@@ -251,27 +308,40 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                                     </h3>
                                                     <p className="mt-1 line-clamp-1 text-xs text-slate-400">
                                                         {task.description ||
-                                                            'No description'}
+                                                            t('No description')}
                                                     </p>
                                                     <div className="mt-2 flex flex-wrap items-center gap-2 md:hidden">
                                                         <span
                                                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${priorityStyle(task.priority)}`}
                                                         >
-                                                            {task.priority}
+                                                            {t(
+                                                                task.priority ===
+                                                                    'high'
+                                                                    ? 'High'
+                                                                    : task.priority ===
+                                                                        'medium'
+                                                                      ? 'Medium'
+                                                                      : 'Low',
+                                                            )}
                                                         </span>
                                                         <span
                                                             className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${statusStyle(task.status)}`}
                                                         >
-                                                            {
-                                                                statusNames[
-                                                                    task.status
-                                                                ]
-                                                            }
+                                                            {t(
+                                                                task.status ===
+                                                                    'todo'
+                                                                    ? 'To do'
+                                                                    : task.status ===
+                                                                        'in_progress'
+                                                                      ? 'In progress'
+                                                                      : 'Done',
+                                                            )}
                                                         </span>
                                                         <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
                                                             <CalendarDays className="size-3" />
                                                             {formatDueDate(
                                                                 task.due_date,
+                                                                locale,
                                                             )}
                                                         </span>
                                                     </div>
@@ -282,19 +352,36 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                                 <span
                                                     className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ring-1 ring-inset ${priorityStyle(task.priority)}`}
                                                 >
-                                                    {task.priority}
+                                                    {t(
+                                                        task.priority === 'high'
+                                                            ? 'High'
+                                                            : task.priority ===
+                                                                'medium'
+                                                              ? 'Medium'
+                                                              : 'Low',
+                                                    )}
                                                 </span>
                                             </div>
                                             <div className="hidden md:block">
                                                 <span
                                                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusStyle(task.status)}`}
                                                 >
-                                                    {statusNames[task.status]}
+                                                    {t(
+                                                        task.status === 'todo'
+                                                            ? 'To do'
+                                                            : task.status ===
+                                                                'in_progress'
+                                                              ? 'In progress'
+                                                              : 'Done',
+                                                    )}
                                                 </span>
                                             </div>
                                             <div className="hidden items-center gap-1.5 text-xs text-slate-500 md:flex">
                                                 <CalendarDays className="size-3.5 text-slate-400" />
-                                                {formatDueDate(task.due_date)}
+                                                {formatDueDate(
+                                                    task.due_date,
+                                                    locale,
+                                                )}
                                             </div>
 
                                             <div className="flex items-center gap-1 md:justify-end">
@@ -302,7 +389,10 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                                     href={TaskController.edit.url(
                                                         task.id,
                                                     )}
-                                                    aria-label={`Edit ${task.title}`}
+                                                    aria-label={t(
+                                                        'Edit {title}',
+                                                        { title: task.title },
+                                                    )}
                                                     className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
                                                 >
                                                     <Pencil className="size-4" />
@@ -317,11 +407,21 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                                 >
                                                     <button
                                                         type="submit"
-                                                        aria-label={`Delete ${task.title}`}
+                                                        aria-label={t(
+                                                            'Delete {title}',
+                                                            {
+                                                                title: task.title,
+                                                            },
+                                                        )}
                                                         onClick={(event) => {
                                                             if (
                                                                 !window.confirm(
-                                                                    `Delete "${task.title}"? This cannot be undone.`,
+                                                                    t(
+                                                                        'Delete "{title}"? This cannot be undone.',
+                                                                        {
+                                                                            title: task.title,
+                                                                        },
+                                                                    ),
                                                                 )
                                                             ) {
                                                                 event.preventDefault();
@@ -352,15 +452,19 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                     {filters.search ||
                                     filters.status ||
                                     filters.priority
-                                        ? 'No tasks match these filters'
-                                        : 'Your task list is clear'}
+                                        ? t('No tasks match these filters')
+                                        : t('Your task list is clear')}
                                 </h3>
                                 <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
                                     {filters.search ||
                                     filters.status ||
                                     filters.priority
-                                        ? 'Try adjusting your search or filters.'
-                                        : 'Add your first task to make a plan and get started.'}
+                                        ? t(
+                                              'Try adjusting your search or filters.',
+                                          )
+                                        : t(
+                                              'Add your first task to make a plan and get started.',
+                                          )}
                                 </p>
                                 <Button
                                     asChild
@@ -379,8 +483,8 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                         {filters.search ||
                                         filters.status ||
                                         filters.priority
-                                            ? 'Clear filters'
-                                            : 'Create your first task'}
+                                            ? t('Clear filters')
+                                            : t('Create your first task')}
                                     </Link>
                                 </Button>
                             </div>
@@ -389,8 +493,15 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                             <span className="text-xs text-slate-400">
                                 {tasks.from === null
-                                    ? 'No tasks to show'
-                                    : `Showing ${tasks.from}–${tasks.to} of ${tasks.total} tasks`}
+                                    ? t('No tasks to show')
+                                    : t(
+                                          'Showing {from}–{to} of {total} tasks',
+                                          {
+                                              from: tasks.from,
+                                              to: tasks.to ?? tasks.from,
+                                              total: tasks.total,
+                                          },
+                                      )}
                             </span>
                             <div className="flex items-center gap-2">
                                 <Link
@@ -404,11 +515,13 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                     }`}
                                 >
                                     <ArrowUp className="size-3.5 -rotate-90" />
-                                    Previous
+                                    {t('Previous')}
                                 </Link>
                                 <span className="px-1 text-xs text-slate-400">
-                                    Page {tasks.current_page} of{' '}
-                                    {tasks.last_page}
+                                    {t('Page {current} of {last}', {
+                                        current: tasks.current_page,
+                                        last: tasks.last_page,
+                                    })}
                                 </span>
                                 <Link
                                     href={tasks.next_page_url ?? tasksIndex()}
@@ -420,7 +533,7 @@ export default function TasksIndex({ tasks, filters, counts }: TaskPageProps) {
                                             : 'border-slate-200 text-slate-600 transition hover:bg-slate-50'
                                     }`}
                                 >
-                                    Next
+                                    {t('Next')}
                                     <ArrowDown className="size-3.5 -rotate-90" />
                                 </Link>
                             </div>
