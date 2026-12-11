@@ -15,5 +15,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
     Route::resource('tasks', TaskController::class)->except('show');
 });
+//*End of the main routes for authenticated users
 
 require __DIR__.'/settings.php';
